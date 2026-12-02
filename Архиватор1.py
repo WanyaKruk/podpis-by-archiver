@@ -13,8 +13,8 @@ import customtkinter as ctk
 from tkinter import filedialog, messagebox
 
 # Настройка внешнего вида интерфейса
-ctk.set_appearance_mode("System")  # Авто-выбор темы (светлая/темная)
-ctk.set_default_color_theme("blue") # Синяя цветовая схема
+ctk.set_appearance_mode("System")  # Автотема
+ctk.set_default_color_theme("blue") # Синька
 
 def open_email(event):
     webbrowser.open("mailto:wanya.kruk@gmail.com")
@@ -109,13 +109,17 @@ class ArchiverApp(ctk.CTk):
         elif "_" in name_clean:
             parts = [p.strip() for p in name_clean.split("_")]
         else:
-            parts = [name_clean.split()]
+            parts = [name_clean.split()[0]]
 
         surname = parts[0] if len(parts) > 0 else "unknown"
-        budget_line = "unknown"
-        if len(parts) >= 3:
+        budget_line = None
+        
+        # Это для себя (прописать БЛ)
+        if len(parts) >= 3 and parts[-1].strip():
             budget_line = re.sub(r'^БЛ\s*', '', parts[-1], flags=re.IGNORECASE).strip()
+                
         return surname, budget_line
+
 
     def load_contacts(self, excel_path):
         df = pd.read_excel(excel_path)
@@ -149,18 +153,22 @@ class ArchiverApp(ctk.CTk):
                 self.log_message("❌ Ошибка: В выбранной папке нет PDF-файлов.")
                 return
 
-            _, sample_budget = self.parse_filename(pdf_files[0])
-            output_zip_path = os.path.join(pdf_folder, f"podpis_bulk_mail_{sample_budget}.zip")
-
             rows = []
             files_to_pack = []
+            valid_budget_line = None
 
             for file_name in pdf_files:
-                surname, _ = self.parse_filename(file_name)
-                email = emails_directory.get(surname.lower())
+                surname, budget_line = self.parse_filename(file_name)
                 
+                # Если у файла указана БЛ, запоминаем её для названия итогового архива
+                if budget_line and not valid_budget_line:
+                    valid_budget_line = budget_line
+
+                # Ищем email сотрудника (независимо от наличия БЛ)
+                email = emails_directory.get(surname.lower())
                 if email:
-                    self.log_message(f"✅ Сопоставлено: {surname} -> {email}")
+                    bl_info = f" (БЛ {budget_line})" if budget_line else ""
+                    self.log_message(f"✅ Сопоставлено: {surname}{bl_info} -> {email}")
                     rows.append({"file": file_name, "recipient": email, "is_one_side": ""})
                     files_to_pack.append(os.path.join(pdf_folder, file_name))
                 else:
@@ -169,6 +177,14 @@ class ArchiverApp(ctk.CTk):
             if not rows:
                 self.log_message("❌ Ошибка: Ни один файл не сопоставлен с базой email.")
                 return
+
+            # Формируем имя архива: с БЛ, если она нашлась, или просто базовое имя
+            if valid_budget_line:
+                zip_filename = f"podpis_bulk_mail_{valid_budget_line}.zip"
+            else:
+                zip_filename = "podpis_bulk_mail.zip"
+                
+            output_zip_path = os.path.join(pdf_folder, zip_filename)
 
             # Создаем реестр
             df_register = pd.DataFrame(rows)
@@ -183,11 +199,12 @@ class ArchiverApp(ctk.CTk):
             
             os.remove(temp_excel_path)
             self.log_message(f"\n🎉 Успех! Создан архив:\n{output_zip_path}")
-            messagebox.showinfo("Готово", f"Пакет успешно сформирован!\nФайл: {os.path.basename(output_zip_path)}")
+            messagebox.showinfo("Готово", f"Пакет успешно сформирован!\nФайл: {zip_filename}")
 
         except Exception as e:
             self.log_message(f"❌ Критическая ошибка: {str(e)}")
             messagebox.showerror("Ошибка", f"Произошел сбой: {str(e)}")
+
 
 if __name__ == "__main__":
     app = ArchiverApp()
