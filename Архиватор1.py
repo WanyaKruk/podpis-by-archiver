@@ -17,7 +17,6 @@ ctk.set_appearance_mode("System")  # Авто-выбор темы (светла�
 ctk.set_default_color_theme("blue") # Синяя цветовая схема
 
 def open_email(event):
-    """Функция для открытия почты при клике на email автора."""
     webbrowser.open("mailto:wanya.kruk@gmail.com")
 
 class ArchiverApp(ctk.CTk):
@@ -25,11 +24,9 @@ class ArchiverApp(ctk.CTk):
         super().__init__()
 
         self.title("Архиватор для podpis.by")
-        # Увеличили окно для комфортного размещения всех элементов
         self.geometry("620x460")
         self.resizable(False, False)
 
-        # Переменные для хранения путей
         self.pdf_folder_path = ctk.StringVar()
         self.excel_file_path = ctk.StringVar()
 
@@ -83,8 +80,8 @@ class ArchiverApp(ctk.CTk):
             self.author_frame, 
             text="wanya.kruk@gmail.com", 
             font=ctk.CTkFont(size=11, slant="italic", underline=True),
-            text_color="#1f538d", # Приятный синий цвет ссылки
-            cursor="hand2"        # Курсор меняется на "пальчик" при наведении
+            text_color="#1f538d",
+            cursor="hand2"
         )
         self.label_author_email.pack(side="left")
         self.label_author_email.bind("<Button-1>", open_email) # Привязка клика мыши
